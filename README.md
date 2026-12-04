@@ -1,46 +1,45 @@
-# JONI AI — فاز اول
+# JONI AI — Free Hybrid Edition
 
-پایه یک دستیار هوش مصنوعی چندمنظوره با React + Vite و API امن سمت سرور.
+A Persian RTL React + Vite chatbot with two inference paths:
 
-## امکانات این فاز
-- رابط فارسی، راست‌چین و واکنش‌گرا
-- چند گفتگوی مستقل با ذخیره تاریخچه در مرورگر
-- اتصال واقعی به OpenAI Responses API از سمت سرور
-- انتخاب مدل و گزینه جست‌وجوی وب
-- نگهداری کلید API در متغیر محیطی سرور
-- پیام خطای قابل فهم در نبود کلید یا محدودیت API
+- **Cloud:** Groq API using its free tier (quota/rate limits apply). The API key stays on the server.
+- **Local:** Qwen2.5-0.5B-Instruct through Transformers.js in the user's browser. The model is downloaded on first use and runs on WebGPU when available, otherwise WASM/CPU.
+- **Hybrid (default):** tries Groq first, then automatically falls back to the local browser model if the cloud endpoint fails.
 
-پیوست و تحلیل مستقیم تصویر، PDF/DOCX، تولید تصویر، ورود کاربر، پایگاه داده و حافظه ابری در فازهای بعدی اضافه می‌شوند. در این فاز انتخاب تصویر صرفاً نمایشی است و فایل به مدل ارسال نمی‌شود.
+There is no OpenAI API dependency or OpenAI API key requirement.
 
-## اجرای محلی
-نیازمند Node.js 20+:
+## Run locally
+
 ```bash
 npm install
 npm run dev
 ```
-برای اجرای API محلی:
-```bash
-npm i -g vercel
-vercel dev
-```
 
-## انتشار با GitHub و Vercel
-1. یک مخزن GitHub به نام `joni-ai` بساز و فایل‌های پروژه را در آن Push کن.
-2. در Vercel گزینه Add New → Project را بزن و مخزن GitHub را Import کن.
-3. در Project Settings → Environment Variables متغیرهای زیر را اضافه کن:
-   - `OPENAI_API_KEY`: کلید محرمانه API
-   - `OPENAI_MODEL`: شناسه مدلی که به آن دسترسی داری؛ مقدار پیش‌فرض پروژه `gpt-6.2-sol` است.
-4. Deploy را بزن. پس از تغییر متغیرها باید Redeploy کنی.
+To test the cloud function locally, install Vercel CLI and run `vercel dev`, with `GROQ_API_KEY` set in your local environment. Local mode does not require a cloud API key.
 
-## امنیت مهم
-هرگز کلید API را در کد فرانت‌اند، GitHub یا فایل عمومی قرار نده. کلید را فقط در Environment Variables هاست وارد کن. قبل از استفاده عمومی باید احراز هویت، محدودیت نرخ درخواست و کنترل هزینه اضافه شود.
+## Deploy on Vercel
 
-## چرا GitHub Pages کافی نیست؟
-GitHub Pages فقط فایل‌های استاتیک را میزبانی می‌کند؛ اجرای امن Node.js API در آن ممکن نیست. GitHub همچنان محل نگهداری کد است و Vercel یا سرویس مشابه API را اجرا می‌کند.
+1. Push the project to GitHub and import the repository in Vercel.
+2. Framework: Vite; Build command: `npm run build`; Output directory: `dist`.
+3. In Vercel → Project → Settings → Environment Variables, add:
+   - Name: `GROQ_API_KEY`
+   - Value: your Groq API key
+   - Environment: Production (and Preview if desired)
+4. Save and redeploy. Do not put the key in GitHub, frontend code, or chat messages.
+5. If you do not want to create a Groq key, leave it unset and choose **Local on device** or **Hybrid**; hybrid will fall back to local mode.
 
-## نقشه راه
-۱. هسته چت و اتصال API (این نسخه)
-۲. تحلیل تصویر و فایل، نمایش Markdown و کد
-۳. حساب کاربری، پایگاه داده و تاریخچه ابری
-۴. ابزارهای هوشمند، جست‌وجوی وب و تولید تصویر
-۵. پنل مدیریت، محدودیت مصرف، مانیتورینگ و انتشار عمومی
+Create a Groq key at https://console.groq.com/keys. Groq's free tier has model-specific rate limits and can change; check https://console.groq.com/docs/rate-limits. When its free quota is reached, hybrid mode uses the local model if the user's device supports it.
+
+## Important limits
+
+- Free cloud service is quota-limited, not unlimited. Do not promise unlimited free usage to visitors.
+- Local mode downloads a model from Hugging Face the first time (several hundred MB may be required). It needs a modern browser and enough RAM/storage. WebGPU availability varies; WASM/CPU fallback can be much slower.
+- The local model is small and may be less capable than a large hosted model, especially for Persian, long prompts, and complex reasoning.
+- The first local response can take a while. Model files are cached by the browser when possible.
+- Cloud requests are processed by Groq. Local requests are processed in the visitor's browser.
+
+## Project structure
+
+- `src/` — React interface and local model loader
+- `api/chat.js` — serverless Groq proxy
+- `vercel.json` — Vercel routing
